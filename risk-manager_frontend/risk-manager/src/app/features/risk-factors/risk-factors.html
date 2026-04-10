@@ -1,0 +1,196 @@
+<div class="p-4">
+
+    <!-- Page Header -->
+    <div class="flex items-center justify-between mb-4">
+        <span class="font-semibold">&gt;_ RISK_FACTORS.SYS</span>
+        <p-button
+            label="+ ADD_FACTOR"
+            class="justify-self-end px-3 py-1.5 text-xs font-mono"
+            (onClick)="handleCreateRiskFactor()">
+        </p-button>
+    </div>
+
+   
+    <div class="justify-center flex flex-wrap pb-2">
+        <input
+            pInputText
+            [pt]="{ root: 'p-2 border-2 bg-bg w-96' }"
+            placeholder="SEARCH RISK FACTORS..."
+            [(ngModel)]="searchQuery"
+        />
+    </div>
+
+    <!-- Filters -->
+    <div class="flex gap-3 pb-4 flex-wrap items-center">
+        <span class="text-text-muted text-xs font-mono">FILTER:</span>
+
+        <p-select
+            [options]="categoryOptions"
+            [ngModel]="filterCategory()"
+            (ngModelChange)="filterCategory.set($event)"
+            placeholder="CATEGORY"
+            [showClear]="true"
+            appendTo="body"
+            [pt]="{ root: 'text-xs font-mono' }"
+        />
+
+        <p-select
+            [options]="severityOptions"
+            [(ngModel)]="filterSeverity"
+            placeholder="SEVERITY"
+            [showClear]="true"
+            appendTo="body"
+            [pt]="{ root: 'text-xs font-mono' }"
+        />
+
+        <p-button
+            label="CLEAR"
+            severity="secondary"
+            class="text-xs font-mono"
+            (onClick)="clearFilters()">
+        </p-button>
+    </div>
+
+    <!-- Risk Factor Cards -->
+    <div class="overflow-y-auto max-h-150 pr-1">
+        <div class="grid grid-cols-2 gap-3">
+            @for (rf of filteredRiskFactors(); track rf.id) {
+
+
+                <div class="border border-border bg-surface p-4 flex flex-col
+                    cursor-pointer hover:border-green transition-colors gap-2 shadow-glow"
+                    (click)="handleViewRiskFactor(rf)">
+
+                    <!-- Card Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between min-w-0">
+                        <span class="text-green font-bold text-sm font-mono">{{ rf.name }}</span>
+                        <div class="flex gap-2 justify-end shrink-0">
+                            <p-button class="flex" [icon]="editIcon"
+                                (onClick)="handleUpdateRiskFactor(rf); $event.stopPropagation()">
+                            </p-button>
+                            <p-button class="flex" [icon]="trashIcon" severity="danger"
+                                (onClick)="handleDeleteRiskFactor(rf); $event.stopPropagation()">
+                            </p-button>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-text-muted m-0">CAT: {{ rf.riskCategory }}</p>
+
+                    <div class="flex justify-between py-2">
+                        <div>
+                            <span class="text-text-muted">SEVERITY: </span>
+                            <span [class]="severityClass(rf.severityLevel)">{{ rf.severityLevel }}</span>
+                        </div>
+                    </div>
+
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+
+<p-dialog
+    [modal]="true"
+    [header]="selectedRiskFactor() ? 'EDIT_FACTOR' : 'ADD_FACTOR'"
+    [visible]="showFormDialog()"
+    (visibleChange)="showFormDialog.set($event)"
+    [style]="{ width: '400px' }"
+>
+    <form
+        [formGroup]="form"
+        (ngSubmit)="saveRiskFactor()"
+        class="flex flex-col gap-4 font-mono text-sm p-1"
+    >
+        <p-floatlabel variant="in" class="flex">
+            <input
+                pInputText id="name" formControlName="name" class="w-full"
+                [class.ng-invalid]="form.get('name')?.invalid && form.get('name')?.touched"
+            />
+            <label for="name">NAME</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <p-select
+                id="riskCategory" formControlName="riskCategory" class="w-full"
+                [options]="categoryOptions"
+                appendTo="body"
+                [class.ng-invalid]="form.get('riskCategory')?.invalid && form.get('riskCategory')?.touched"
+            />
+            <label for="riskCategory">CATEGORY</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <p-select
+                id="severityLevel" formControlName="severityLevel" class="w-full"
+                [options]="severityOptions"
+                appendTo="body"
+                [class.ng-invalid]="form.get('severityLevel')?.invalid && form.get('severityLevel')?.touched"
+            />
+            <label for="severityLevel">SEVERITY</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <textarea
+                pTextarea id="description" formControlName="description" class="w-full"
+                rows="3"
+                [class.ng-invalid]="form.get('description')?.invalid && form.get('description')?.touched"
+            ></textarea>
+            <label for="description">DESCRIPTION</label>
+        </p-floatlabel>
+        <div class="justify-between">
+            <p-button label="Save"   type="submit"  [disabled]="form.invalid" class="w-0.5 p-2"/>
+            <p-button label="Cancel" type="button"  severity="danger" (onClick)="showFormDialog.set(false)" class="w-0.5 p-2"/>
+        </div>
+        
+    </form>
+</p-dialog>
+
+
+<!-- Detail Dialog -->
+<p-dialog
+    [modal]="true"
+    header="FACTOR_DETAILS"
+    [visible]="showDetailDialog()"
+    (visibleChange)="showDetailDialog.set($event)"
+    [style]="{ width: '500px' }"
+    [pt]="{ header: 'font-mono text-green text-sm' }"
+>
+    @if (selectedRiskFactor()) {
+        <div class="grid grid-cols-2 gap-4 font-mono text-sm pt-2">
+
+            <div class="flex flex-col gap-1">
+                <span class="text-text-muted text-xs">NAME</span>
+                <span class="text-text-bright font-bold">{{ selectedRiskFactor()?.name }}</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <span class="text-text-muted text-xs">CATEGORY</span>
+                <span class="text-text-bright font-bold">{{ selectedRiskFactor()?.riskCategory }}</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <span class="text-text-muted text-xs">SEVERITY</span>
+                <span [class]="severityClass(selectedRiskFactor()!.severityLevel) + ' font-bold'">
+                    {{ selectedRiskFactor()?.severityLevel }}
+                </span>
+            </div>
+
+            <div class="flex flex-col gap-1 col-span-2">
+                <span class="text-text-muted text-xs">DESCRIPTION</span>
+                <span class="text-text">{{ selectedRiskFactor()?.description }}</span>
+            </div>
+
+        </div>
+    }
+</p-dialog>
+
+
+<!-- Delete Confirmation -->
+<app-delete-confirmation-modal
+    [visible]="showDeleteDialog()"
+    [recordName]="selectedRiskFactor()?.name ?? ''"
+    (confirmed)="deleteRiskFactor()"
+    (cancelled)="showDeleteDialog.set(false)"
+/>

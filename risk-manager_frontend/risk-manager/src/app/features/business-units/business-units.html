@@ -1,0 +1,175 @@
+<div class = "p-4"> 
+    <div class="flex items-center justify-between mb-4">
+        <span class="font-semibold">&gt;_ BUSINESS_UNITS.SYS</span>
+
+        <p-button 
+            label="+ ADD_UNIT" 
+            class="justify-self-end  px-3 py-1.5 text-xs font-mono"
+            (onClick)="handleCreateBusinessUnit()">
+        </p-button>
+        
+    </div>
+    <div class="justify-center flex flex-wrap pb-2">
+        <input
+            pInputText
+            [pt]="{ root: 'p-2 border-2 bg-bg w-96' }"
+            placeholder="SEARCH UNITS..."
+            [(ngModel)]="searchQuery"
+        />
+    </div>
+
+    <div class= "overflow-y-auto max-h-150 pr-1"> 
+        <div class="grid grid-cols-2 gap-3"> 
+            @for (bu of filteredUnits(); track bu.id) {
+
+                <!-- Card is made clickable -->
+                <div class="border border-border bg-surface p-4 flex flex-col 
+                    cursor-pointer hover:border-green transition-colors gap-2 shadow-glow"
+                    (click)="handleViewBusinessUnit(bu)">
+                   
+                    <!-- Card Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between min-w-0">
+                        <span class="text-green font-bold text-sm font-mono">{{ bu.name }}</span>
+                        <div class="flex gap-2 justify-end"> 
+                            <p-button class="" [icon]="editIcon"  
+                                (onClick)="handleUpdateBusinessUnit(bu); $event.stopPropagation()">
+                            </p-button>
+                            <p-button class="" [icon]="trashIcon" severity="danger"
+                                (onClick)="handleDeleteBusinessUnit(bu); $event.stopPropagation()"> 
+                            </p-button>
+                        </div>
+                    </div>
+
+
+                    <p class ="text-xs text-text-muted m-0"> DIV: {{ bu.division }} </p>
+                    <p class ="text-xs text-text-muted m-0"> RGN: {{ bu.region }}   </p>
+
+
+                    <div class = " justify-between grid-cols-2 py-2"> 
+                        <div>
+                            <span class = "text-text-muted"> STATUS: </span>
+                            <span [class]="bu.status === Status.ACTIVE ? 'text-green' : 'text-text-muted'"
+                                > {{bu.status}} </span>
+                        </div>
+                        <div> 
+                            <span class ="text-text-muted"> EXPOSURE_COUNT:</span>
+                            <span class="text-red-700"> {{bu?.activeExposure ?? 0}} </span> 
+                        </div>
+                        
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Dialog to Create/Edit a business unit -->
+<p-dialog 
+    [modal]="true"
+    [header]="selectedBusinessUnit() ? 'EDIT_UNIT' : 'ADD_UNIT'"
+    [visible] = "showFormDialog()"
+    (visibleChange)="showFormDialog.set($event)"
+    [style]=" { width: '400px'} "
+>
+
+    <form
+        [formGroup]="form"
+        (ngSubmit)="saveBusinessUnit()"
+        class="flex flex-col gap-4 font-mono text-sm p-1"
+        >
+
+        <p-floatlabel variant="in" class="flex">
+            <input
+                pInputText id="name" formControlName="name" class="w-full"
+                [class.ng-invalid]="form.get('name')?.invalid && form.get('name')?.touched"
+            />
+            <label for="name">NAME</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <p-select
+                id="division" formControlName="division" class="w-full"
+                [options]="divisionOptions"
+                appendTo="body"
+                [class.ng-invalid]="form.get('division')?.invalid && form.get('division')?.touched"
+            />
+            <label for="name">DIVISION</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <p-select
+                id="division" formControlName="region" class="w-full"
+                [options]="regionOptions"
+                appendTo="body"
+                [class.ng-invalid]="form.get('region')?.invalid && form.get('region')?.touched"
+            />
+            <label for="name">REGION</label>
+        </p-floatlabel>
+
+        <p-floatlabel variant="in" class="flex">
+            <p-select
+                id="status" formControlName="status" class="w-full"
+                [options]="statusOptions"
+                appendTo="body"
+                [class.ng-invalid]="form.get('status')?.invalid && form.get('status')?.touched"
+            />
+            <label for="name">STATUS</label>
+        </p-floatlabel>
+        <div class="justify-between">
+            <p-button label="Save" type="submit" [disabled]="form.invalid" class="w-0.5 p-2"/>
+            <p-button label="Delete" type="button" severity="danger" (onClick)="showFormDialog.set(false)" class="w-0.5 p-2"/>
+        </div>
+        
+    </form>
+</p-dialog>
+
+
+<p-dialog
+    [modal]="true"
+    header="UNIT_DETAILS" 
+    [visible]="showDetailDialog()"
+    (visibleChange)="showDetailDialog.set($event)"
+    [style]="{ width:'500px' }"
+    [pt]="{header: 'font-mono text-green text-sm'}"
+>
+    @if (selectedBusinessUnit()) {
+        <div class="">
+            <div class="grid grid-cols-3 gap-4 font-mono text-sm pt-2">
+                <div class="flex flex-col gap-1">
+                    <span class="text-text-muted text-xs">NAME</span>
+                    <span class="text-text-bright font-bold">{{ selectedBusinessUnit()?.name }}</span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-text-muted text-xs">DIVISION</span>
+                    <span class="text-text-bright font-bold">{{ selectedBusinessUnit()?.division }}</span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-text-muted text-xs">REGION</span>
+                    <span class="text-text-bright font-bold">{{ selectedBusinessUnit()?.region }}</span>
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <span class="text-text-muted text-xs">STATUS</span>
+                    <span class="text-green">{{ selectedBusinessUnit()?.status }}</span>
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <span class="text-text-muted text-xs">TOTAL EXPOSURES</span>
+                    <span class="text-green font-bold">{{ selectedBusinessUnit()?.activeExposure ?? 0 }}</span>
+                </div>
+                
+            </div>
+        </div>
+    }
+</p-dialog>
+
+<app-delete-confirmation-modal 
+    [visible]="showDeleteDialog()"
+    [recordName]="selectedBusinessUnit()?.name ?? '' "
+    (confirmed)="deleteBusinessUnit()"
+    (cancelled)="showDeleteDialog.set(false)"
+/>
